@@ -3,7 +3,7 @@ PrivateKey = function(curve=Curve.secp256k1, secret=null) {
   if (secret) {
     this.secret = secret;
   } else {
-    this.secret = Integer.secureRandomNumber();
+    this.secret = Integer.secureRandomNumber(this.curve);
   }
   
   this.publicKey = function() {
@@ -82,16 +82,7 @@ PrivateKey.fromDer = function(string) {
     throw new Error("trailing junk after DER private key curve_oid: " + BinaryAscii.hexFromBinary(empty));
   };
   
-  let curve = Curve.secp256k1;
-  
-  if (!curve._oid.equals(oidCurve)) {
-    let supportedCurvesNames = [];
-    Curve.supportedCurves.forEach((x) => {supportedCurvesNames.push(x.name)})
-    throw new Error(
-      "Unknown curve with oid " + oidCurve
-      + ". Only the following are available: " + supportedCurvesNames
-    );
-  };
+  let curve = Curve.getByOid(oidCurve);
 
   if (privateKeyStr.length < curve.length()) {
     privateKeyStr = hexAt.repeat(curve.length() - privateKeyStr.length) + privateKeyStr;

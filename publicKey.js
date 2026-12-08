@@ -64,16 +64,7 @@ PublicKey.fromDer = function(string) {
     throw new Error("trailing junk after DER public key objects: " + BinaryAscii.hexFromBinary(empty));
   };
   
-  let curve = Curve.secp256k1;
-
-  if (!curve._oid.equals(oidCurve)) {
-    let supportedCurvesNames = [];
-    Curve.supportedCurves.forEach((x) => {supportedCurvesNames.push(x.name)})
-    throw new Error(
-      "Unknown curve with oid " + oidCurve
-      + ". Only the following are available: " + supportedCurvesNames
-    );
-  };
+  let curve = Curve.getByOid(oidCurve);
   
   result = Der.removeBitString(pointBitString);
   let pointStr = result[0];

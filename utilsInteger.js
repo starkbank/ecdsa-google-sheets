@@ -11,21 +11,27 @@ Integer.modulo = function(x, n) {
 }
 
 
-Integer.secureRandomNumber = function() {
-    const N = Curve.secp256k1.N;
+// Draws at least ceil(bits(N)/8) bytes (curve.length()), so a P-384 secret is not capped at
+// 256 bits; each 32-byte block comes from its own fresh UUIDs.
+Integer.secureRandomNumber = function(curve=Curve.secp256k1) {
+    const N = curve.N;
+    const byteLength = curve.length();
 
     while (true) {
-        const entropy = Utilities.getUuid() +
-                       Utilities.getUuid() +
-                       Utilities.getUuid() +
-                       Date.now().toString();
+        let hashBytes = [];
+        while (hashBytes.length < byteLength) {
+            const entropy = Utilities.getUuid() +
+                           Utilities.getUuid() +
+                           Utilities.getUuid() +
+                           Date.now().toString();
 
-        const hashBytes = Utilities.computeDigest(
-            Utilities.DigestAlgorithm.SHA_256,
-            entropy
-        );
+            hashBytes = hashBytes.concat(Array.from(Utilities.computeDigest(
+                Utilities.DigestAlgorithm.SHA_256,
+                entropy
+            )));
+        }
 
-        const randNum = Integer._bytesToBigInt(hashBytes);
+        const randNum = Integer._bytesToBigInt(hashBytes.slice(0, byteLength));
 
         if (randNum >= BigInt(1) && randNum < N) {
             return randNum;
@@ -50,9 +56,9 @@ Integer._toSignedBytes = function(bytes) {
     });
 };
 
-Integer._hmacSha256 = function(key, value) {
+Integer._hmac = function(mac, key, value) {
     const signature = Utilities.computeHmacSignature(
-        Utilities.MacAlgorithm.HMAC_SHA_256,
+        mac,
         Integer._toSignedBytes(value),
         Integer._toSignedBytes(key)
     );
@@ -76,24 +82,31 @@ Integer.secureRandomNonce = function* (privateKeySecret, messageHashHex, curve) 
     const N = curve.N;
     const byteLength = curve.length();
     const orderBits = N.toString(2).length;
+    const mac = _algorithmsFor(curve).mac;
+    const hmac = function(key, value) {
+        return Integer._hmac(mac, key, value);
+    };
+    // RFC 6979 sizes K and V to the hash output, which is the hash the signature uses.
+    const hashLength = messageHashHex.length / 2;
 
     const x = Integer._bigIntToBytes(privateKeySecret, byteLength);
     const h1Number = Integer._bytesToBigInt(Integer._hexStringToBytes(messageHashHex));
     const h1 = Integer._bigIntToBytes(Integer.modulo(h1Number, N), byteLength);
 
-    let K = new Array(byteLength).fill(0x00);
-    let V = new Array(byteLength).fill(0x01);
+    let K = new Array(hashLength).fill(0x00);
+    let V = new Array(hashLength).fill(0x01);
 
-    K = Integer._hmacSha256(K, Integer._bytesConcat(V, [0x00], x, h1));
-    V = Integer._hmacSha256(K, V);
-    K = Integer._hmacSha256(K, Integer._bytesConcat(V, [0x01], x, h1));
-    V = Integer._hmacSha256(K, V);
+    K = hmac(K, Integer._bytesConcat(V, [0x00], x, h1));
+    V = hmac(K, V);
+    K = hmac(K, Integer._bytesConcat(V, [0x01], x, h1));
+    V = hmac(K, V);
 
     while (true) {
-        // RFC 6979 3.2 step h: concatenate HMAC blocks until T holds at least qlen bits.
+        // RFC 6979 3.2 step h: concatenate HMAC blocks until T holds at least qlen bits, so a
+        // hash narrower than the order (SHA-256 on a P-384 curve) cannot cap the nonce width.
         let T = [];
         while (T.length * 8 < orderBits) {
-            V = Integer._hmacSha256(K, V);
+            V = hmac(K, V);
             T = T.concat(V);
         }
 
@@ -104,8 +117,8 @@ Integer.secureRandomNonce = function* (privateKeySecret, messageHashHex, curve) 
             yield nonce;
         }
 
-        K = Integer._hmacSha256(K, Integer._bytesConcat(V, [0x00]));
-        V = Integer._hmacSha256(K, V);
+        K = hmac(K, Integer._bytesConcat(V, [0x00]));
+        V = hmac(K, V);
     }
 };
 
