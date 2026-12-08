@@ -245,14 +245,14 @@ function _encodeLength (length) {
   
   let s = length.toString(16);
   
-  if (modulo(s.length, 2)) {
+  if (s.length % 2) {
     s = "0" + s;
   }
   
   s = BinaryAscii.binaryFromHex(s);
   let lengthLen = s.length;
   
-  return String.fromCharCode(hex160 | lengthLen) + toString(lengthLen);
+  return String.fromCharCode(hex160 | lengthLen) + s;
 }
 
 
