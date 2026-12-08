@@ -75,6 +75,7 @@ Integer._hexStringToBytes = function(hexString) {
 Integer.secureRandomNonce = function* (privateKeySecret, messageHashHex, curve) {
     const N = curve.N;
     const byteLength = curve.length();
+    const orderBits = N.toString(2).length;
 
     const x = Integer._bigIntToBytes(privateKeySecret, byteLength);
     const h1Number = Integer._bytesToBigInt(Integer._hexStringToBytes(messageHashHex));
@@ -89,9 +90,16 @@ Integer.secureRandomNonce = function* (privateKeySecret, messageHashHex, curve) 
     V = Integer._hmacSha256(K, V);
 
     while (true) {
-        V = Integer._hmacSha256(K, V);
+        // RFC 6979 3.2 step h: concatenate HMAC blocks until T holds at least qlen bits.
+        let T = [];
+        while (T.length * 8 < orderBits) {
+            V = Integer._hmacSha256(K, V);
+            T = T.concat(V);
+        }
 
-        const nonce = Integer._bytesToBigInt(V);
+        // bits2int: keep the leftmost qlen bits
+        const excessBits = T.length * 8 - orderBits;
+        const nonce = Integer._bytesToBigInt(T) >> BigInt(excessBits);
         if (nonce >= BigInt(1) && nonce < N) {
             yield nonce;
         }
