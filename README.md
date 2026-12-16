@@ -28,6 +28,7 @@ const publicKeyPem = keys[1];
 const message = "Hello, world!";
 const signature = easySign(message, privateKeyPem);
 ```
+Messages are hashed as UTF-8, so non-ASCII text signs the same bytes as OpenSSL.
 
 ### Verify a Signature
 ```javascript

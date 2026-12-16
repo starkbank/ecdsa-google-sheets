@@ -248,7 +248,9 @@ function runAllTests() {
     runAllPhase1Tests();
     runAllPhase2Tests();
     runAllPhase3Tests();
-    console.log("✅ ALL TESTS PASSED (10/10)");
+    testP256();
+    testP384();
+    console.log("✅ ALL TESTS PASSED (10/10 phase tests, testP256, testP384)");
     return true;
   } catch (e) {
     console.log("❌ TESTS FAILED: " + e.message);
@@ -257,50 +259,16 @@ function runAllTests() {
 }
 
 
-// P-256 and P-384 TESTS. Fixtures are OpenSSL output, embedded as literals (DER as base64).
+// P-256 and P-384 TESTS. Fixtures (OpenSSL output) live in testFixtures.js.
 
-const fixtures = {
-  message: "{\n\t\"transaction\": {\n\t\t\"amount\": 50000,\n\t\t\"receiver\": \"\",\n\t\t\"description\": \"Sample transfer between workspaces\",\n\t\t\"externalId\": \"123456\",\n\t\t\"tags\": [\"john\", \"smith\"]\n\t}\n}",
-  privateKeyPem: [
-    "-----BEGIN EC PARAMETERS-----",
-    "BgUrgQQAIg==",
-    "-----END EC PARAMETERS-----",
-    "-----BEGIN EC PRIVATE KEY-----",
-    "MIGkAgEBBDCls/3t9pmiYp1TqP81egol4OBnwSjazAzB2vyfCgbzGdNSDPw5h4tJ",
-    "Of9eVBAKWiygBwYFK4EEACKhZANiAASh5ALkGL1lzFbelO1HPBH08++KdAe7zxS/",
-    "h4Nduc7qUK/E0ZF8H8XCVG6JbBx+CGwVV3oMc86InDigaj8j6N1ugQ6Y6gAI0+HP",
-    "MZoQ9vH+wR2dYU2Mz3dlmR3jwhSbLfk=",
-    "-----END EC PRIVATE KEY-----",
-  ].join("\n") + "\n",
-  publicKeyPem: [
-    "-----BEGIN PUBLIC KEY-----",
-    "MHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEoeQC5Bi9ZcxW3pTtRzwR9PPvinQHu88U",
-    "v4eDXbnO6lCvxNGRfB/FwlRuiWwcfghsFVd6DHPOiJw4oGo/I+jdboEOmOoACNPh",
-    "zzGaEPbx/sEdnWFNjM93ZZkd48IUmy35",
-    "-----END PUBLIC KEY-----",
-  ].join("\n") + "\n",
-  signatureBase64: "MGYCMQC16DkWNRZJGoCivdYcBj+mbUjBh/65r+qBYuymy6DumwrWM7HjFvDTpMQNqioMR5MCMQCcXtu7JG7FGXUJy3oxJ0vrfWLW4XCWwecJ5tmggC3Uq5TU9jGG/yvBq5bFHtcboBg=",
-  signatureBase64Len101: "MGMCMFs/8qYSflngtKMDJtkLqNOol0zgyt+43S5f016FQGSXkK8bCUJpHjGQ322XBQa7TAIvfAeoqd2xjSWFVGhhZJSUs/PZi3C3u92Zo87BZYx/JDMdS9TZ3NnHPPsE4lbPzDo=",
-  signatureBase64Len102: "MGQCMGcBug/PJprKxyTG5XLB1sfdXwnmXA8NXzaz3IqYwB8An8pplukJSkAWcuAbg+DyVAIwYhdeBBBGaoTN5XF4I3JBcABTynU5gZBZiDLEbgYPbkYcC5CLVNQkp5nJcIhUyoyH",
-  signatureBase64Len103: "MGUCMGS7V7gmGNeQFlBQn0/c9lfUuM01aHrDlqXQp5k6jTOTEvUyOrp4Gg8lksi8eF+4lAIxALFoiKM9FiUboIdWvUHrr5aTjibqsSIPN/qW7jq1wGAnwuVqvenAjy98Qnyw4+Wong==",
-  secp256k1SignatureBase64: "MEUCIDikzsVncmseP3L+9PRUFFKzcP7dfHCXe9HTFoYfe4RBAiEA+9AW5nbvNuXMRZjxVeCmBMeEfojHwlAEdIPw7ayCmwU=",
-  p256PrivateKeyPem: [
-    "-----BEGIN EC PARAMETERS-----",
-    "BggqhkjOPQMBBw==",
-    "-----END EC PARAMETERS-----",
-    "-----BEGIN EC PRIVATE KEY-----",
-    "MHcCAQEEIIluykvunvvpgm7ZVSlO1BskWjARA3r2BOuBVbTwpDVNoAoGCCqGSM49",
-    "AwEHoUQDQgAEfsflhuF0WbwbQuudG/8puml1ebiM3tESlmePAitkQZ/trNtpFerX",
-    "3vgAgUG/KT2zbbRaXrkZAPr1nr6swZRzcw==",
-    "-----END EC PRIVATE KEY-----",
-  ].join("\n") + "\n",
-  p256PublicKeyPem: [
-    "-----BEGIN PUBLIC KEY-----",
-    "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEfsflhuF0WbwbQuudG/8puml1ebiM",
-    "3tESlmePAitkQZ/trNtpFerX3vgAgUG/KT2zbbRaXrkZAPr1nr6swZRzcw==",
-    "-----END PUBLIC KEY-----",
-  ].join("\n") + "\n",
-  p256SignatureBase64: "MEUCIQCRPevWokQJAUO2b1UXsZlQW6wnmJBlfVuCNnjSIxiB9wIgabdifKcByDK9cvgMYUfQfbsPkJfXE9hblGSp+Gf3DUE=",
+// RFC 6979 A.2.5 (P-256 / SHA-256), message "sample"
+const rfc6979P256 = {
+  x: BigInt("0xC9AFA9D845BA75166B5C215767B1D6934E50C3DB36E89B127B8A622B120F6721"),
+  ux: BigInt("0x60FED4BA255A9D31C961EB74C6356D68C049B8923B61FA6CE669622E60F29FB6"),
+  uy: BigInt("0x7903FE1008B8BC99A41AE9E95628BC64F2F1B20C2D7E9F5177A3C294D4462299"),
+  k: BigInt("0xA6E3C57DD01ABE90086538398355DD4C3B17AA873382B0F24D6129493D8AAD60"),
+  r: BigInt("0xEFD48B2AACB6A8FD1140DD9CD45E81D69D2C877B56AAF991C34D0EA84EAF3716"),
+  s: BigInt("0xF7CB1C942D657C41D436C7A1B6E29F65F3E900DBB9AFF4064DC4AB2F843ACDA8"),
 };
 
 // RFC 6979 A.2.6 (P-384 / SHA-384)
@@ -623,4 +591,140 @@ function testP256() {
   const generated = new PrivateKey(Curve.prime256v1);
   _expectTrue("S19 new key signs and verifies", verify(f.message, sign(f.message, generated), generated.publicKey()));
   _expectTrue("S19 changed message fails", verify(f.message + "x", sign(f.message, generated), generated.publicKey()) === false);
+
+  // RFC 6979 A.2.5, SHA-256, message "sample". Nonces are deterministic here (no extra entropy),
+  // so k is pinned through the generator, then the signature (r, s).
+  const rfcKey = new PrivateKey(Curve.prime256v1, rfc6979P256.x);
+  const rfcPublic = rfcKey.publicKey();
+  _expectTrue("A.2.5 public point", rfcPublic.point.x === rfc6979P256.ux && rfcPublic.point.y === rfc6979P256.uy);
+  const k = Integer.secureRandomNonce(rfc6979P256.x, hash("sample", Curve.prime256v1), Curve.prime256v1).next().value;
+  _expectTrue("A.2.5 nonce k", k === rfc6979P256.k);
+  const produced = sign("sample", rfcKey);
+  _expectTrue("A.2.5 signing reproduces r and s", produced.r === rfc6979P256.r && produced.s === rfc6979P256.s);
+  _expectTrue("A.2.5 RFC signature verifies", verify("sample", new Signature(rfc6979P256.r, rfc6979P256.s), rfcPublic));
+  _expectTrue("A.2.5 s+1 fails", verify("sample", new Signature(rfc6979P256.r, rfc6979P256.s + BigInt(1)), rfcPublic) === false);
+
+  testP256Negatives();
+  testEasyRoundTrip();
+  testNonAscii();
+  testHashTruncation();
+}
+
+function testP256Negatives() {
+  const f = fixtures;
+  const curve = Curve.prime256v1;
+  const publicKey = PublicKey.fromPem(f.p256PublicKeyPem);
+  const good = Signature.fromBase64(f.p256SignatureBase64);
+
+  // r and s outside [1, N-1]
+  _expectTrue("P256 r = 0", verify(f.message, new Signature(BigInt(0), good.s), publicKey) === false);
+  _expectTrue("P256 s = 0", verify(f.message, new Signature(good.r, BigInt(0)), publicKey) === false);
+  _expectTrue("P256 r = N", verify(f.message, new Signature(curve.N, good.s), publicKey) === false);
+  _expectTrue("P256 s = N", verify(f.message, new Signature(good.r, curve.N), publicKey) === false);
+  _expectTrue("P256 r > N", verify(f.message, new Signature(curve.N + BigInt(1), good.s), publicKey) === false);
+  _expectTrue("P256 s > N", verify(f.message, new Signature(good.r, curve.N + BigInt(1)), publicKey) === false);
+
+  // cross-curve: never throws, returns false
+  const crossCurve = function(name, sig, pub) {
+    let result = null;
+    try {
+      result = verify(f.message, sig, pub);
+    } catch (e) {
+      result = "threw " + e.message;
+    }
+    _expectTrue(name, result === false);
+  };
+  crossCurve("P256 signature, P-384 key", good, PublicKey.fromPem(f.publicKeyPem));
+  crossCurve("P256 signature, secp256k1 key", good, new PrivateKey().publicKey());
+  crossCurve("P-384 signature, P256 key", Signature.fromBase64(f.signatureBase64), publicKey);
+  crossCurve("secp256k1 signature, P256 key", Signature.fromBase64(f.secp256k1SignatureBase64), publicKey);
+
+  // off-curve point
+  const pointString = function(x, y) {
+    return BinaryAscii.stringFromNumber(x, curve.length()) + BinaryAscii.stringFromNumber(y, curve.length());
+  };
+  _expectThrows("P256 point (Gx, Gy + 1) rejected", /is not valid for curve prime256v1/, function() {
+    PublicKey.fromString(pointString(curve.G.x, curve.G.y + BigInt(1)), curve, true);
+  });
+
+  // malformed input, both curves: refused, never accepted
+  [["P256", f.p256PrivateKeyPem, f.p256PublicKeyPem, f.p256SignatureBase64],
+   ["P384", f.privateKeyPem, f.publicKeyPem, f.signatureBase64]].forEach(function(entry) {
+    const name = entry[0];
+    const privatePem = entry[1];
+    const publicPem = entry[2];
+    const signatureBase64 = entry[3];
+    const privateDer = PrivateKey.fromPem(privatePem).toDer();
+    const publicDer = PublicKey.fromPem(publicPem).toDer();
+    _expectThrows(name + " empty private PEM refused", /.*/, function() { PrivateKey.fromPem(""); });
+    _expectThrows(name + " empty public PEM refused", /.*/, function() { PublicKey.fromPem(""); });
+    _expectThrows(name + " bad base64 private PEM refused", /.*/, function() {
+      PrivateKey.fromPem("-----BEGIN EC PRIVATE KEY-----\n!!!not base64!!!\n-----END EC PRIVATE KEY-----\n");
+    });
+    _expectThrows(name + " bad base64 public PEM refused", /.*/, function() {
+      PublicKey.fromPem("-----BEGIN PUBLIC KEY-----\n!!!not base64!!!\n-----END PUBLIC KEY-----\n");
+    });
+    _expectThrows(name + " truncated private DER refused", /.*/, function() {
+      PrivateKey.fromPem(Der.toPem(privateDer.slice(0, 20), "EC PRIVATE KEY"));
+    });
+    _expectThrows(name + " truncated public DER refused", /.*/, function() {
+      PublicKey.fromPem(Der.toPem(publicDer.slice(0, publicDer.length - 5), "PUBLIC KEY"));
+    });
+    _expectThrows(name + " empty signature refused", /.*/, function() { Signature.fromBase64(""); });
+    _expectThrows(name + " bad base64 signature refused", /.*/, function() { Signature.fromBase64("!!!not base64!!!"); });
+    _expectThrows(name + " truncated signature DER refused", /.*/, function() {
+      // Base64.encode works on bytes; Utilities.base64Encode on a binary String is charset dependent
+      Signature.fromBase64(Base64.encode(Base64.decode(signatureBase64).slice(0, -3)));
+    });
+    _expectTrue(name + " easyVerify empty signature is false", easyVerify(f.message, "", publicPem) === false);
+    _expectTrue(name + " easyVerify bad base64 signature is false", easyVerify(f.message, "!!!not base64!!!", publicPem) === false);
+  });
+}
+
+function testEasyRoundTrip() {
+  const f = fixtures;
+  [["P256", f.p256PrivateKeyPem, f.p256PublicKeyPem], ["P384", f.privateKeyPem, f.publicKeyPem]].forEach(function(entry) {
+    const signature = easySign(f.message, entry[1]);
+    _expectTrue(entry[0] + " easyVerify accepts easySign", easyVerify(f.message, signature, entry[2]) === true);
+    _expectTrue(entry[0] + " easyVerify rejects a changed message", easyVerify(f.message + "x", signature, entry[2]) === false);
+  });
+  const generated = new PrivateKey(Curve.prime256v1);
+  _expectTrue(
+    "P256 easy round trip with a generated key",
+    easyVerify(fixtures.message, easySign(fixtures.message, generated.toPem()), generated.publicKey().toPem()) === true
+  );
+}
+
+// Non-ASCII text must be hashed as UTF-8 and match an OpenSSL signature over the same bytes.
+function testNonAscii() {
+  const f = fixtures;
+  const publicKey = PublicKey.fromPem(f.p256PublicKeyPem);
+  _expectTrue("UTF-8 OpenSSL signature over ação verifies", verify(f.acaoMessage, Signature.fromBase64(f.acaoSignatureBase64), publicKey));
+  _expectTrue("UTF-8 ação differs from the ASCII fold", verify("acao", Signature.fromBase64(f.acaoSignatureBase64), publicKey) === false);
+}
+
+// Hash truncation: a hash wider than the order keeps its leftmost order-length bits (FIPS 186).
+function testHashTruncation() {
+  const f = fixtures;
+  const base = Curve.CurveFp;
+  const p192 = new base(
+    BigInt("0xfffffffffffffffffffffffffffffffefffffffffffffffc"),
+    BigInt("0x64210519e59c80e70fa7e9ab72243049feb8deecc146b9b1"),
+    BigInt("0xfffffffffffffffffffffffffffffffeffffffffffffffff"),
+    BigInt("0xffffffffffffffffffffffff99def836146bc9b1b4d22831"),
+    BigInt("0x188da80eb03090f67cbf20eb43a18800f4ff0afd82ff1012"),
+    BigInt("0x07192b95ffc8da78631011ed6b24cdd573f977a11e794811"),
+    "prime192v1",
+    null
+  );
+  const key = new PrivateKey(p192, BigInt(f.p192Secret));
+  const signature = Signature.fromBase64(f.p192SignatureBase64);
+  _expectTrue("truncation: OpenSSL SHA-256 signature on a 192-bit order verifies", verify(f.p192Message, signature, key.publicKey()));
+  _expectTrue("truncation: sign then verify on a 192-bit order", verify(f.p192Message, sign(f.p192Message, key), key.publicKey()));
+  _expectTrue("truncation: changed message fails", verify(f.p192Message + "x", signature, key.publicKey()) === false);
+
+  const hex = "ffeeddccbbaa99887766554433221100";
+  _expectTrue("truncation: narrower hash kept whole", Integer.hashToNumber(hex, Curve.prime256v1.N) === BigInt("0x" + hex));
+  _expectTrue("truncation: equal width kept whole", Integer.hashToNumber("ff".repeat(32), Curve.prime256v1.N) === BigInt("0x" + "ff".repeat(32)));
+  _expectTrue("truncation: wider hash keeps the leftmost bits", Integer.hashToNumber("ff".repeat(32), p192.N) === BigInt("0x" + "ff".repeat(24)));
 }

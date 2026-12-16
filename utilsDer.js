@@ -100,6 +100,7 @@ Der.removeSequence = function (string) {
   let result = _readLength(string.slice(1));
   let length = result[0];
   let lengthLen = result[1];
+  _checkLengthFits(string, lengthLen, length);
   
   endSeq = 1 + lengthLen + length;
   
@@ -113,6 +114,7 @@ Der.removeInteger = function (string) {
   let result = _readLength(string.slice(1));
   let length = result[0];
   let lengthLen = result[1];
+  _checkLengthFits(string, lengthLen, length);
   
   let numberBytes = string.slice(1 + lengthLen, 1 + lengthLen + length);
   let rest = string.slice(1 + lengthLen + length);
@@ -137,6 +139,7 @@ Der.removeObject = function (string) {
   let result = _readLength(string.slice(1));
   let length = result[0];
   let lengthLen = result[1];
+  _checkLengthFits(string, lengthLen, length);
   
   let body = string.slice(1 + lengthLen, 1 + lengthLen + length);
   let rest = string.slice(1 + lengthLen + length);
@@ -167,6 +170,7 @@ Der.removeBitString = function (string) {
   let result = _readLength(string.slice(1));
   let length = result[0];
   let lengthLen = result[1];
+  _checkLengthFits(string, lengthLen, length);
   
   let body = string.slice(1 + lengthLen, 1 + lengthLen + length);
   let rest = string.slice(1 + lengthLen + length);
@@ -181,6 +185,7 @@ Der.removeOctetString = function (string) {
   let result = _readLength(string.slice(1));
   let length = result[0];
   let lengthLen = result[1];
+  _checkLengthFits(string, lengthLen, length);
   
   body = string.slice(1 + lengthLen, 1 + lengthLen + length);
   rest = string.slice(1 + lengthLen + length);
@@ -199,6 +204,7 @@ Der.removeConstructed = function (string) {
   let result = _readLength(string.slice(1));
   let length = result[0];
   let lengthLen = result[1];
+  _checkLengthFits(string, lengthLen, length);
   
   let body = string.slice(1 + lengthLen, 1 + lengthLen + length);
   let rest = string.slice(1 + lengthLen + length);
@@ -322,6 +328,15 @@ function _readNumber (string) {
 function _checkSequenceError(string, start, expected) {
   if (!string.startsWith(start)) {
     throw new Error("wanted sequence (0x" + expected + "), got 0x" + _extractFirstInt(string).toString(16));
+  }
+}
+
+
+// slice() past the end returns shorter data instead of failing, so a declared length larger
+// than the bytes present (truncated DER) must be refused here.
+function _checkLengthFits(string, lengthLen, length) {
+  if (1 + lengthLen + length > string.length) {
+    throw new Error("DER length " + length + " exceeds the " + (string.length - 1 - lengthLen) + " bytes present");
   }
 }
 

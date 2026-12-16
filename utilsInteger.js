@@ -27,7 +27,8 @@ Integer.secureRandomNumber = function(curve=Curve.secp256k1) {
 
             hashBytes = hashBytes.concat(Array.from(Utilities.computeDigest(
                 Utilities.DigestAlgorithm.SHA_256,
-                entropy
+                entropy,
+                Utilities.Charset.UTF_8
             )));
         }
 
@@ -74,6 +75,14 @@ Integer._hexStringToBytes = function(hexString) {
     return bytes;
 };
 
+// FIPS 186 / RFC 6979 bits2int: a hash wider than the order keeps only its leftmost
+// orderBits bits; a narrower hash is used whole.
+Integer.hashToNumber = function(hashHex, N) {
+    const excessBits = hashHex.length * 4 - N.toString(2).length;
+    const number = BigInt("0x" + hashHex);
+    return excessBits > 0 ? number >> BigInt(excessBits) : number;
+};
+
 // RFC 6979 deterministic nonce generator. Yields successive candidates in
 // [1, N) so the caller can request a fresh k when a candidate produces a
 // degenerate signature (r == 0 or s == 0). N and the octet length come from
@@ -90,7 +99,7 @@ Integer.secureRandomNonce = function* (privateKeySecret, messageHashHex, curve) 
     const hashLength = messageHashHex.length / 2;
 
     const x = Integer._bigIntToBytes(privateKeySecret, byteLength);
-    const h1Number = Integer._bytesToBigInt(Integer._hexStringToBytes(messageHashHex));
+    const h1Number = Integer.hashToNumber(messageHashHex, N);
     const h1 = Integer._bigIntToBytes(Integer.modulo(h1Number, N), byteLength);
 
     let K = new Array(hashLength).fill(0x00);
