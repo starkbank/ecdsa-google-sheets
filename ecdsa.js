@@ -1,5 +1,5 @@
 function sign(message, privateKey) {
-    let messageHashHex = hash(message);
+    let messageHashHex = hash(message, privateKey.curve);
     let numberMessage = BinaryAscii.numberFromHex(messageHashHex);
     let curve = privateKey.curve;
     let nonces = Integer.secureRandomNonce(privateKey.secret, messageHashHex, curve);
@@ -26,7 +26,7 @@ function sign(message, privateKey) {
 
 
 function verify(message, signature, publicKey) {
-    let numberMessage = BinaryAscii.numberFromHex(hash(message));
+    let numberMessage = BinaryAscii.numberFromHex(hash(message, publicKey.curve));
     let curve = publicKey.curve;
     let sigR = signature.r;
     let sigS = signature.s;
@@ -47,8 +47,21 @@ function verify(message, signature, publicKey) {
 };
 
 
-function hash(message){
-  let signature = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, message);
+// Digest and HMAC follow the curve: SHA-384 for secp384r1, SHA-256 for every other curve.
+function _algorithmsFor(curve) {
+    let digest = Utilities.DigestAlgorithm.SHA_256;
+    let mac = Utilities.MacAlgorithm.HMAC_SHA_256;
+    // Keyed on the OID value, null-safe: a caller-built curve may have no OID or a non-array one.
+    if (curve && Array.isArray(curve._oid) && curve._oid.equals([1, 3, 132, 0, 34])) {
+        digest = Utilities.DigestAlgorithm.SHA_384;
+        mac = Utilities.MacAlgorithm.HMAC_SHA_384;
+    }
+    return {digest: digest, mac: mac};
+};
+
+
+function hash(message, curve){
+  let signature = Utilities.computeDigest(_algorithmsFor(curve).digest, message);
   return signature.map(function(byte) {
     var v = (byte < 0) ? 256 + byte : byte;
     return ("0" + v.toString(16)).slice(-2);

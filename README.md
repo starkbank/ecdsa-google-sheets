@@ -1,6 +1,18 @@
 # ecdsa-google-sheets
 
-Google Apps Script ECDSA library for secp256k1 curve with local CSPRNG and RFC 6979 deterministic nonces.
+Google Apps Script ECDSA library for the secp256k1, prime256v1 (P-256) and secp384r1 (P-384) curves with local CSPRNG and RFC 6979 deterministic nonces.
+
+## Curves
+
+| Curve | Also known as | OID | Default hash |
+|---|---|---|---|
+| secp256k1 | | 1.3.132.0.10 | SHA-256 |
+| prime256v1 | P-256 | 1.2.840.10045.3.1.7 | SHA-256 |
+| secp384r1 | P-384 | 1.3.132.0.34 | SHA-384 |
+
+`sign` and `verify` take no hash argument: the hash, and the HMAC of the RFC 6979 nonce, follow the key's curve. New keys use secp256k1 unless you pass a curve: `new PrivateKey(Curve.secp384r1)`. Keys parsed from a PEM keep the curve they declare, and `Curve.getByOid(oid)` looks a curve up by OID.
+
+The default hash is keyed on the curve's OID value, so a curve you build yourself with `new Curve.CurveFp(...)` follows it too: **a caller-built secp384r1 (OID 1.3.132.0.34) now signs and verifies with SHA-384** where earlier versions used SHA-256. A curve with no OID keeps SHA-256.
 
 ## Usage
 
@@ -35,6 +47,8 @@ Run specific suites:
 runAllPhase1Tests();  // CSPRNG validation (4 tests)
 runAllPhase2Tests();  // RFC 6979 validation (3 tests)
 runAllPhase3Tests();  // Negative / security cases (3 tests)
+testP256();           // prime256v1: OpenSSL interop, keys, sign and verify
+testP384();           // secp384r1: OpenSSL interop, RFC 6979 A.2.6, DER lengths, nonce and key width
 ```
 
 Tests:
@@ -53,9 +67,9 @@ Tests:
 
 ```
 sign(message, privateKey)
-  ├─ hash(message) → SHA-256
-  ├─ Integer.secureRandomNonce(privateKey.secret, hash)
-  │  └─ KDF-based deterministic nonce
+  ├─ hash(message, curve) → SHA-384 for secp384r1, SHA-256 otherwise
+  ├─ Integer.secureRandomNonce(privateKey.secret, hash, curve)
+  │  └─ RFC 6979 nonce, HMAC follows the hash
   └─ return Signature(r, s)
 
 verify(message, signature, publicKey)
