@@ -1,7 +1,7 @@
 function sign(message, privateKey) {
     let messageHashHex = hash(message, privateKey.curve);
-    let numberMessage = BinaryAscii.numberFromHex(messageHashHex);
     let curve = privateKey.curve;
+    let numberMessage = Integer.hashToNumber(messageHashHex, curve.N);
     let nonces = Integer.secureRandomNonce(privateKey.secret, messageHashHex, curve);
     let attempts = 0;
 
@@ -26,8 +26,8 @@ function sign(message, privateKey) {
 
 
 function verify(message, signature, publicKey) {
-    let numberMessage = BinaryAscii.numberFromHex(hash(message, publicKey.curve));
     let curve = publicKey.curve;
+    let numberMessage = Integer.hashToNumber(hash(message, curve), curve.N);
     let sigR = signature.r;
     let sigS = signature.s;
     if (sigR < BigInt(1) || sigR >= curve.N) {
@@ -61,7 +61,11 @@ function _algorithmsFor(curve) {
 
 
 function hash(message, curve){
-  let signature = Utilities.computeDigest(_algorithmsFor(curve).digest, message);
+  let algorithm = _algorithmsFor(curve).digest;
+  // Without a charset Apps Script does not hash a String as UTF-8; byte arrays take no charset.
+  let signature = typeof message === "string"
+    ? Utilities.computeDigest(algorithm, message, Utilities.Charset.UTF_8)
+    : Utilities.computeDigest(algorithm, message);
   return signature.map(function(byte) {
     var v = (byte < 0) ? 256 + byte : byte;
     return ("0" + v.toString(16)).slice(-2);
